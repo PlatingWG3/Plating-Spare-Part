@@ -86,6 +86,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;}
 .subtab:hover:not(.active){background:var(--card);}
 .subtab.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
 .subtab-n{font-size:11px;opacity:.75;}
+.wh-line{font-size:11.5px;color:var(--muted);margin-top:4px;min-height:14px;}
 .ticker-wrap{flex:1 1 140px;min-width:0;margin:0 14px;}
 .ticker{overflow:hidden;border-radius:999px;padding:5px 0;font-size:13px;font-weight:500;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);}
 .ticker-track{display:flex;width:max-content;animation:tkr 30s linear infinite;}
@@ -221,6 +222,7 @@ button.submit{grid-column:1/-1;background:var(--accent);color:var(--accent-fg);b
 .stock-hero-num{font-size:34px;font-weight:800;line-height:1.1;}
 .stock-hero-num span{font-size:15px;font-weight:600;margin-left:4px;}
 .stock-hero-side{text-align:right;font-size:12px;color:var(--muted);}
+.status-big .badge{font-size:17px;font-weight:800;padding:9px 22px;border-radius:999px;letter-spacing:.2px;}
 .quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;}
 .quick-btn{flex:1;min-width:150px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font-size:14px;font-weight:600;cursor:pointer;}
 .quick-btn.primary{background:var(--accent);color:var(--accent-fg);}
@@ -284,6 +286,9 @@ button.submit{grid-column:1/-1;background:var(--accent);color:var(--accent-fg);b
 @media (prefers-reduced-motion: reduce){.login-bg *{animation:none !important;}}
 
 
+.badge.wh{background:color-mix(in srgb,#0ea5e9 16%,transparent);color:#0369a1;border:1px solid color-mix(in srgb,#0ea5e9 40%,transparent);}
+.wh-chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;}
+.wh-chk input{width:auto;margin:0;}
 .badge.pend{background:transparent;color:var(--muted);border:1px dashed var(--muted);}
 .led{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#9AA5B1;vertical-align:middle;}
 .led.on{background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.7);}
@@ -432,7 +437,7 @@ let _mockTicker = '📢 ยินดีต้อนรับสู่ระบ�
 const _mockLine = {lowStock:true,outStock:true,expiry:true,withdraw:true,replenish:true,login:false,partAddDelete:false,partEdit:false};
 function _log(type,code,name,field,o,n,by){ MOCK.changes.push({'วันที่':new Date().toISOString(),'ประเภท':type,'รหัส':String(code),'ชื่ออะไหล่':name,'ข้อมูลที่เปลี่ยน':field,'ข้อมูลเก่า':o,'ข้อมูลใหม่':n,'โดย':by||'','หมายเหตุ':''}); }
 function _partRow(p){
-  return {'รหัส':p.code,'ชื่อ':p.name,'เครื่องจักร':p.machine||'','หมวดหมู่':p.category,'เจ้าของ':p.owner,'คงเหลือ':p.pending ? 'รอเช็คจำนวน' : p.stock,'ขั้นต่ำ':p.min,'สต็อคสูงสุด':p.max==null?'':p.max,'วันหมดอายุ':p.expiry||'','หน่วยนับ':p.unit,'รูปภาพ':p.image,'lots':p.lots||[]};
+  return {'รหัส':p.code,'ชื่อ':p.name,'เครื่องจักร':p.machine||'','หมวดหมู่':p.category,'เจ้าของ':p.owner,'คงเหลือ':p.pending ? 'รอเช็คจำนวน' : p.stock,'ขั้นต่ำ':p.min,'สต็อคสูงสุด':p.max==null?'':p.max,'วันหมดอายุ':p.expiry||'','หน่วยนับ':p.unit,'รูปภาพ':p.image,'lots':p.lots||[],'สถานะ':p.whOnly?'Withdraw from WH only':''};
 }
 function mockApi(action, payload){
   return new Promise(resolve=>setTimeout(()=>resolve(_mockHandle(action, payload)), 150));
@@ -465,6 +470,7 @@ function _mockHandle(action, p){
       _mockWh.last={atText:pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes()), by:p.person||'', file:p.fileName||''};
       return {ok:true, matched, matchedText, noInfo, total:A.rows.length, descFound:iD>=0, whLast:_mockWh.last};
     }
+    case 'getWhQtyMap': { const A=_mockAnalysis, nh=x=>String(x).replace(/\s+/g,'').toLowerCase(), ix=n=>A.headers.findIndex(x=>nh(x)===nh(n)), iP=ix('Spare parts P/N (Delta)'), iD=A.headers.findIndex(x=>nh(x).indexOf('description(english)')===0), iW=ix('Current WH Qty.'); return {ok:true, rows:A.rows.map(r=>[r[iP], iD>=0?r[iD]:'', r[iW]])}; }
     case 'getTicker': return {ok:true, text:_mockTicker};
     case 'saveTicker': _mockTicker = String((p&&p.text)||'').replace(/\s+/g,' ').trim().slice(0,300); return {ok:true, text:_mockTicker};
     case 'getLineSettings': return {settings:Object.assign({},_mockLine), configured:true};
@@ -519,6 +525,7 @@ function _mockHandle(action, p){
       }
       [['ชื่อ',x.name,p.name],['หมวดหมู่',x.category,p.category||''],['เจ้าของ',x.owner,p.owner||''],['หน่วยนับ',x.unit,p.unit||''],['ขั้นต่ำ (Safety Stock)',x.min,Number(p.min)||0]]
         .forEach(d=>{ if(String(d[1]).trim()!==String(d[2]).trim()) _log('แก้ไขข้อมูล',x.code,p.name,d[0],d[1],d[2],p.person); });
+      if(p.whOnly !== undefined && !!p.whOnly !== !!x.whOnly){ _log('แก้ไขข้อมูล',x.code,p.name,'เบิกจาก WH เท่านั้น',x.whOnly?'ใช่':'ไม่ใช่',p.whOnly?'ใช่':'ไม่ใช่',p.person); x.whOnly = !!p.whOnly; }
       if(p.imageBase64) _log('แก้ไขข้อมูล',x.code,p.name,'รูปภาพ',x.image?'มีรูปเดิม':'ไม่มีรูป','เปลี่ยนเป็นรูปใหม่',p.person);
       [['เครื่องจักร',x.machine||'-',p.machine||'-'],['สต็อคสูงสุด',x.max==null?'-':x.max,(p.max===''||p.max==null)?'-':r2(p.max)],['วันหมดอายุ',x.expiry||'-',p.expiry||'-']].forEach(d=>{
         if(String(d[1])!==String(d[2]) && !(isChemCat(p.category) && p.lots && p.lots.length && d[0]==='วันหมดอายุ')) _log('แก้ไขข้อมูล',x.code,p.name,d[0],d[1],d[2],p.person);
@@ -868,7 +875,7 @@ document.addEventListener('reset', e=>{
   const ed = e.target.querySelector && e.target.querySelector('.lots-editor');
   if(ed){ ed.hidden = true; ed.querySelector('.lot-rows').innerHTML = ''; if(e.target.elements.expiry) e.target.elements.expiry.disabled = false; if(e.target.id==='addPartForm') e.target.elements.stock.disabled = false; }
 }, true);
-function statusOf(p){ if(p.pending) return 'pending'; if(p.stock<=0) return 'out'; if(p.stock<p.min) return 'low'; return 'ok'; }
+function statusOf(p){ if(p.whOnly) return 'whonly'; if(p.pending) return 'pending'; if(p.stock<=0) return 'out'; if(p.stock<p.min) return 'low'; return 'ok'; }
 function filteredParts(){
   return parts.filter(p=>{
     if(partFilter.search){
@@ -902,6 +909,7 @@ function mapPart(raw){
     max: (raw['สต็อคสูงสุด']===''||raw['สต็อคสูงสุด']==null) ? null : r2(raw['สต็อคสูงสุด']),
     expiry: str(raw['วันหมดอายุ']).slice(0,10), lots, unit: str(raw['หน่วยนับ']),
     image: driveImgUrl(raw['รูปภาพ'] || ''),
+    whOnly: raw['whOnly'] === true || String(raw['สถานะ']).trim() === 'Withdraw from WH only', // เก็บในคอลัมน์ "สถานะ" ของชีท Spare Part List
   };
 }
 function mapHistoryRow(raw){
@@ -1141,6 +1149,7 @@ function renderApp(){
         <div><label>${t('owner')}</label>
           <select name="owner" required>${OWNERS.map(o=>`<option value="${o}">${OWNER_LABEL[o]}</option>`).join('')}</select>
         </div>
+        <div class="full" id="editWhOnlyRow"><label class="wh-chk"><input type="checkbox" name="whOnly"><span>Withdraw from WH only <span style="font-weight:400;color:var(--muted);">(เบิกจาก WH เท่านั้น)</span></span></label><div class="field-hint" id="editWhOnlyHint"></div></div>
         <div class="full"><label>${t('changeImage')}</label>${imgDropHTML()}</div>
         <div class="msg" id="editPartMsg"></div>
         <div class="full" style="display:flex;gap:8px;">
@@ -1238,6 +1247,9 @@ function populateEditFields(code){
   form.elements.expiry.value = p.expiry || '';
   form.elements.owner.value = p.owner || '';
   form.elements.machine.value = p.machine || '';
+  const isAdm = levelOf(currentUser) >= 3;
+  form.elements.whOnly.checked = !!p.whOnly; form.elements.whOnly.disabled = !isAdm;
+  document.getElementById('editWhOnlyHint').textContent = isAdm ? L('ติ๊กแล้วสถานะอะไหล่จะเป็น "เบิกจาก WH เท่านั้น" และไม่แจ้งเตือนต่ำกว่าขั้นต่ำ/หมดสต็อก','When ticked, the part status becomes "Withdraw from WH only" and no low/out-of-stock alerts are raised.') : L('แก้ไขได้เฉพาะ Admin','Admin only');
   const lotRows = form.querySelector('.lot-rows'); lotRows.innerHTML = '';
   if(isChemCat(p.category||'')) (p.lots.length ? p.lots : [{lot:'', qty:p.stock, expiry:p.expiry}]).forEach(l=>lotRows.insertAdjacentHTML('beforeend', lotRowHTML(l)));
   syncLotsUI(form);
@@ -1262,6 +1274,7 @@ function renderNav(){
 
 function stockBadge(p){
   const s = statusOf(p);
+  if(s==='whonly') return `<span class="badge wh">${L('เบิกจาก WH เท่านั้น','Withdraw from WH only')}</span>`;
   if(s==='pending') return `<span class="badge pend">${t('statusPending')}</span>`;
   if(s==='out') return `<span class="badge out">${t('statusOutShort')}</span>`;
   if(s==='low') return `<span class="badge low">${t('statusLow')}</span>`;
@@ -1290,7 +1303,7 @@ function statusChart(){
   const ok = parts.filter(p=>statusOf(p)==='ok').length;
   const low = parts.filter(p=>statusOf(p)==='low').length;
   const out = parts.filter(p=>statusOf(p)==='out').length;
-  const totalReal = parts.length;
+  const totalReal = parts.filter(p=>!p.whOnly).length;
   const total = totalReal || 1;
   const pct = n => totalReal ? Math.round(n/totalReal*100) : 0;
   const pOk = ok/total*360, pLow = low/total*360;
@@ -1328,19 +1341,19 @@ function renderDashboard(){
   const alertList = parts.filter(isAlertStatus); // รอเช็คจำนวนไม่นับเป็นต่ำกว่าขั้นต่ำ/หมด
   const catOrder = CATEGORIES.concat([...new Set(alertList.map(p=>p.category||'').filter(c=>!CATEGORIES.includes(c)))]);
   const alertGroups = catOrder.map(c=>({cat:c, items:alertList.filter(p=>(p.category||'')===c)})).filter(g=>g.items.length);
-  const checked = total - pend, health = checked ? Math.round(okN/checked*100) : 0, C = 2*Math.PI*30;
+  const whN = parts.filter(p=>p.whOnly).length, checked = total - pend - whN, health = checked ? Math.round(okN/checked*100) : 0, C = 2*Math.PI*30;
   const ws = dashStats(), wd = ws.prev>0 ? Math.round((ws.cur-ws.prev)/ws.prev*100) : null, expN = expiryAlerts().length;
   const loc = lang==='th' ? 'th-TH' : 'en-US', dateTxt = new Date().toLocaleDateString(loc,{weekday:'long', day:'numeric', month:'long', year:'numeric'});
   const kpi = (go,ic,color,n,label,sub)=>`<div class="dk ${go?'clk':''}" ${go?`data-go="${go}"`:''} style="--c:${color}"><div class="dk-ic">${ic}</div><div class="dk-n">${n}</div><div class="dk-l">${label}</div><div class="dk-s">${sub||'&nbsp;'}</div></div>`;
   const since = Date.now() - 30*86400000, use = {};
   tx.filter(tr=>tr.type==='withdraw' && tr.date.getTime()>=since).forEach(tr=>{ const o = use[tr.code] || (use[tr.code] = {code:tr.code, name:tr.name, qty:0}); o.qty = r2(o.qty+tr.qty); });
   const top5 = Object.values(use).sort((a,b)=>b.qty-a.qty).slice(0,5), tmax = top5.length ? top5[0].qty : 1;
-  const cover = Object.values(use).map(o=>{ const p = partByCode(o.code); return p && !p.pending ? {p, days:p.stock/(o.qty/30)} : null; }).filter(x=>x && x.days<=14).sort((a,b)=>a.days-b.days).slice(0,5);
+  const cover = Object.values(use).map(o=>{ const p = partByCode(o.code); return p && !p.pending && !p.whOnly ? {p, days:p.stock/(o.qty/30)} : null; }).filter(x=>x && x.days<=14).sort((a,b)=>a.days-b.days).slice(0,5);
   const cats = CATEGORIES.concat([...new Set(parts.map(p=>p.category||'').filter(c=>c && !CATEGORIES.includes(c)))]);
   const catRows = cats.map(cat=>{ const l = parts.filter(p=>(p.category||'')===cat); if(!l.length) return '';
-    const c = {ok:0, low:0, out:0, pending:0}; l.forEach(p=>c[statusOf(p)]++);
+    const c = {ok:0, low:0, out:0, pending:0, whonly:0}; l.forEach(p=>c[statusOf(p)]++);
     const seg = (n,col)=> n ? `<div style="width:${n/l.length*100}%;background:${col}" title="${n}"></div>` : '';
-    return `<div class="cat-row"><div class="cat-name">${CAT_ICON_D[cat]||'📦'} ${escHTML(cat)}</div><div class="cat-bar">${seg(c.ok,'var(--ok)')}${seg(c.low,'var(--warn)')}${seg(c.out,'var(--danger-dark)')}${seg(c.pending,'var(--muted)')}</div><div class="cat-n">${l.length}</div></div>`; }).join('');
+    return `<div class="cat-row"><div class="cat-name">${CAT_ICON_D[cat]||'📦'} ${escHTML(cat)}</div><div class="cat-bar">${seg(c.ok,'var(--ok)')}${seg(c.low,'var(--warn)')}${seg(c.out,'var(--danger-dark)')}${seg(c.pending,'var(--muted)')}${seg(c.whonly,'#0ea5e9')}</div><div class="cat-n">${l.length}</div></div>`; }).join('');
   return `
   <div class="dash-hero">
     <div><div class="dh-hi">${L('สวัสดี','Hello')}, ${escHTML((currentUser && currentUser.name) || '')} 👋</div><h2>${L('ภาพรวมคลังอะไหล่','Spare Part Inventory Overview')}</h2><div class="dh-date">${dateTxt}</div></div>
@@ -1387,7 +1400,7 @@ function renderDashboard(){
   </div>
   <div class="card"><h2>🗂️ ${L('สุขภาพสต็อกแยกตามหมวดหมู่','Stock health by category')}</h2>
     ${catRows}
-    <div class="rp-legend" style="margin-top:10px;"><span><i style="background:var(--ok)"></i>${t('statusOk')}</span><span><i style="background:var(--warn)"></i>${t('statusLow')}</span><span><i style="background:var(--danger-dark)"></i>${t('statusOut')}</span><span><i style="background:var(--muted)"></i>${t('statusPending')}</span></div></div>
+    <div class="rp-legend" style="margin-top:10px;"><span><i style="background:var(--ok)"></i>${t('statusOk')}</span><span><i style="background:var(--warn)"></i>${t('statusLow')}</span><span><i style="background:var(--danger-dark)"></i>${t('statusOut')}</span><span><i style="background:var(--muted)"></i>${t('statusPending')}</span><span><i style="background:#0ea5e9"></i>${L('เบิกจาก WH เท่านั้น','WH only')}</span></div></div>
   <div class="card">
     <h2>🕘 ${t('recentTx')}</h2>
     ${renderTxTable(tx.slice(-8).reverse())}
@@ -1436,6 +1449,7 @@ function renderParts(){
           <option value="low" ${partFilter.status==='low'?'selected':''}>${t('statusLow')}</option>
           <option value="out" ${partFilter.status==='out'?'selected':''}>${t('statusOutShort')}</option>
           <option value="pending" ${partFilter.status==='pending'?'selected':''}>${t('statusPending')}</option>
+          <option value="whonly" ${partFilter.status==='whonly'?'selected':''}>${L('เบิกจาก WH เท่านั้น','Withdraw from WH only')}</option>
         </select>
       </div>
     </form>
@@ -1473,6 +1487,29 @@ function closePartDetail(){
   const m = document.getElementById('detailModal');
   if(m) m.remove();
 }
+// ===== Current WH Qty. (จากชีท Full SP Analysis) แสดงใน Pop up รายละเอียดอะไหล่ — ใช้สังเกตการณ์เท่านั้น =====
+const whCache = {rows:null, at:0, p:null};
+function loadWhRows(){
+  if(whCache.rows && Date.now()-whCache.at < 300000) return Promise.resolve(whCache.rows);
+  if(whCache.p) return whCache.p;
+  whCache.p = callApi('getWhQtyMap').then(r=>{ whCache.p = null; if(r && Array.isArray(r.rows)){ whCache.rows = r.rows; whCache.at = Date.now(); return r.rows; } return null; }).catch(()=>{ whCache.p = null; return null; });
+  return whCache.p;
+}
+function whQtyFor(p, rows){
+  const tk = s=>String(s==null?'':s).trim().replace(/\s+/g,' ').toLowerCase();
+  const toks = String(p.code).split(',').map(codeKey).filter(Boolean);
+  let hit = rows.find(r=>String(r[0]).split(',').map(codeKey).filter(Boolean).some(k=>toks.includes(k))); // 1) Part number
+  if(!hit){ const n = tk(p.name); if(n) hit = rows.find(r=>tk(r[1])===n); }                                  // 2) Description
+  return hit ? hit[2] : undefined;
+}
+function fillDetailWh(p){
+  loadWhRows().then(rows=>{
+    const el = document.getElementById('detailWhQty'); if(!el || el.dataset.code !== p.code) return;
+    if(!rows){ el.textContent = ''; return; }
+    const v = whQtyFor(p, rows), ok = v!==undefined && v!=='' && v!==null && isFinite(Number(v));
+    el.innerHTML = 'Current WH Qty.: ' + (ok ? `<b>${r2(v)}</b> ${escHTML(p.unit||'')}` : (v==='No info' ? 'No info' : '-'));
+  });
+}
 function openPartDetail(code){
   const p = partByCode(code);
   if(!p) return;
@@ -1499,9 +1536,9 @@ function openPartDetail(code){
           <button type="button" id="detailCloseBtn" title="${t('close')}" style="border:none;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);">×</button>
         </div>
       </div>
-      <div class="stock-hero ${p.pending ? '' : (p.stock<=0?'out':(p.stock<p.min?'warn':''))}">
-        <div><div class="stock-hero-label">${t('colStock')}</div><div class="stock-hero-num">${p.pending ? `<span style="font-size:22px;margin:0;">${t('statusPending')}</span>` : `${p.stock}<span>${escHTML(p.unit)}</span>`}</div></div>
-        <div class="stock-hero-side">${stockBadge(p)}<div style="margin-top:6px;">${t('colMin')}: <b>${p.min}</b> ${escHTML(p.unit)}</div>${refill>0?`<div style="margin-top:4px;color:var(--text);">${t('refillQty')}: <b>${refill}</b> ${escHTML(p.unit)}</div>`:''}</div>
+      <div class="stock-hero ${(p.pending||p.whOnly) ? '' : (p.stock<=0?'out':(p.stock<p.min?'warn':''))}">
+        <div><div class="stock-hero-label">${t('colStock')}</div><div class="stock-hero-num">${p.pending ? `<span style="font-size:22px;margin:0;">${t('statusPending')}</span>` : `${p.stock}<span>${escHTML(p.unit)}</span>`}</div><div class="wh-line" id="detailWhQty" data-code="${escHTML(p.code)}"></div></div>
+        <div class="stock-hero-side status-big">${stockBadge(p)}</div>
       </div>
       <div class="quick-actions">
         <button type="button" class="quick-btn primary" id="quickWithdrawBtn">📤 ${t('tabWithdraw')}</button>
@@ -1515,6 +1552,7 @@ function openPartDetail(code){
           <div class="k">${t('machine')}</div><div class="v">${p.machine ? escHTML(p.machine) : '-'}</div>
           <div class="k">${t('colCategory')}</div><div class="v">${escHTML(p.category||'-')}</div>
           <div class="k">${t('colOwner')}</div><div class="v">${escHTML(OWNER_LABEL[p.owner]||p.owner||'-')}</div>
+          <div class="k">${t('colMin')}</div><div class="v">${p.min==null ? '-' : p.min+' '+escHTML(p.unit)}</div>
           <div class="k">${t('maxStock')}</div><div class="v">${p.max==null ? '-' : p.max+' '+escHTML(p.unit)}</div>
           <div class="k">${t('expiryDate')}</div><div class="v">${expiryCellHTML(p)}</div>
           <div class="k">${t('refillQty')}</div><div class="v">${refill==null ? '-' : (refill>0 ? '<b>'+refill+'</b> '+escHTML(p.unit) : '0')}</div>
@@ -1531,6 +1569,7 @@ function openPartDetail(code){
   document.getElementById('detailEditBtn').onclick = ()=>{ closePartDetail(); openEditModal(p.code); };
   document.getElementById('quickWithdrawBtn').onclick = ()=>quickGo('withdraw', p.code);
   document.getElementById('quickReplenishBtn').onclick = ()=>quickGo('replenish', p.code);
+  fillDetailWh(p);
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePartDetail(); });
 
@@ -1769,8 +1808,8 @@ function renderReport(){
   const delta = d.prevW>0 ? Math.round((d.totalW-d.prevW)/d.prevW*100) : null;
   const gl = {day:L('รายวัน (30 วัน)','Daily (30 days)'), week:L('รายสัปดาห์ (12 สัปดาห์)','Weekly (12 weeks)'), month:L('รายเดือน (12 เดือน)','Monthly (12 months)')};
   const unit = L('ต่อวัน','day'), uTxt = reportGran==='day' ? L('วัน','day') : reportGran==='week' ? L('สัปดาห์','week') : L('เดือน','month');
-  const cover = Object.values(d.byPart).map(o=>{ const p = partByCode(o.code); return p && !p.pending ? {p, days:(o.qty/d.days)>0 ? p.stock/(o.qty/d.days) : Infinity} : null; }).filter(x=>x && x.days<=14).sort((a,b)=>a.days-b.days).slice(0,5);
-  const dead = parts.filter(p=>!p.pending && p.stock>0 && !d.byPart[p.code]).sort((a,b)=>b.stock-a.stock);
+  const cover = Object.values(d.byPart).map(o=>{ const p = partByCode(o.code); return p && !p.pending && !p.whOnly ? {p, days:(o.qty/d.days)>0 ? p.stock/(o.qty/d.days) : Infinity} : null; }).filter(x=>x && x.days<=14).sort((a,b)=>a.days-b.days).slice(0,5);
+  const dead = parts.filter(p=>!p.pending && !p.whOnly && p.stock>0 && !d.byPart[p.code]).sort((a,b)=>b.stock-a.stock);
   const brk = rpBreakdown(d.wd, reportDim), bmax = brk.length ? brk[0].qty : 1;
   const seg = (attr,val,label,cur)=>`<button type="button" class="rp-seg-btn ${cur===val?'active':''}" ${attr}="${val}">${label}</button>`;
   const kpi = (ic,label,val,sub,color)=>`<div class="kpi" style="border-top-color:${color}"><div class="kpi-l">${ic} ${label}</div><div class="kpi-v">${val}</div><div class="kpi-s">${sub||'&nbsp;'}</div></div>`;
@@ -2242,7 +2281,8 @@ function attachHandlers(){
       if(!editingCode){ showMsg('editPartMsg', t('selectPartFirst'), false); return; }
       const f = new FormData(editPartForm);
       const part = {code:editingCode, name:f.get('name').trim(), category:f.get('category').trim(),
-        unit:f.get('unit').trim(), min:f.get('min'), max:f.get('max'), expiry:f.get('expiry')||'', lots:readLots(editPartForm), owner:f.get('owner'), machine:f.get('machine')||'', person:(currentUser && currentUser.name) || ''};
+        unit:f.get('unit').trim(), min:f.get('min'), max:f.get('max'), expiry:f.get('expiry')||'', lots:readLots(editPartForm), owner:f.get('owner'), machine:f.get('machine')||'', person:(currentUser && currentUser.name) || '', user:(currentUser && currentUser.user) || ''};
+      if(levelOf(currentUser)>=3) part.whOnly = editPartForm.elements.whOnly.checked; // เฉพาะ Admin
       if(levelOf(currentUser)>=3 && f.has('stock')) part.stock = f.get('stock'); // Level 3: แก้ไขได้เฉพาะจำนวนคงเหลือ (รหัสอะไหล่แก้ไม่ได้ทุก Level)
       const submit = ()=>{
         callApi('updatePart', part).then(res=>{
